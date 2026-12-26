@@ -1,0 +1,235 @@
+﻿<Window x:Class="AMQCleaner.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AMQ Cleaner" Height="760" Width="1180"
+        MinHeight="660" MinWidth="980"
+        WindowStartupLocation="CenterScreen" Background="#0B1321"
+        FontFamily="Segoe UI" Foreground="#EDF3FA">
+    <Window.Resources>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="#111E30"/>
+            <Setter Property="BorderBrush" Value="#26364A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="20"/>
+        </Style>
+        <Style x:Key="Muted" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A8BACD"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#263950"/>
+            <Setter Property="Foreground" Value="#F4F8FC"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}" CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.40"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#1C2D43"/>
+            <Setter Property="Foreground" Value="#C6D6E5"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="BorderBrush" Value="#2E4055"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="Foreground" Value="#EDF3FA"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#284968"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="DataGridRow">
+            <Setter Property="Foreground" Value="#EDF3FA"/>
+            <Setter Property="MinHeight" Value="38"/>
+        </Style>
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4,1"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="AMQ Cleaner" FontSize="30" FontWeight="Bold"/>
+                <TextBlock Text="Storage and developer cache management" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="TestButton" Content="Test Temp rules" Click="TestButton_Click" Margin="0,0,10,0"/>
+                <Button x:Name="HistoryButton" Content="Cleanup history" Click="HistoryButton_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="282"/>
+                <ColumnDefinition Width="18"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Panel}" Grid.Column="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Disk usage" FontSize="20" FontWeight="SemiBold"/>
+                        <ComboBox x:Name="DrivesComboBox" Height="37" FontSize="15" Margin="0,16,0,8"
+                                  SelectionChanged="DrivesComboBox_SelectionChanged"
+                                  Background="#E6EEF8" Foreground="#172438"/>
+                        <TextBlock x:Name="DiskStatus" Text="Select a disk" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Available space" Style="{StaticResource Muted}" Margin="0,26,0,0"/>
+                        <TextBlock x:Name="FreeText" Text="—" FontSize="32" FontWeight="Bold" Foreground="#7FE2C3" Margin="0,3,0,12"/>
+                        <ProgressBar x:Name="DiskProgress" Minimum="0" Maximum="100" Height="12"
+                                     Background="#2B3A4D" Foreground="#7FE2C3"/>
+                        <TextBlock x:Name="UsageText" Text="—" Style="{StaticResource Muted}" HorizontalAlignment="Right" Margin="0,6,0,20"/>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Total size" Style="{StaticResource Muted}"/>
+                            <TextBlock x:Name="TotalText" Grid.Column="1" Text="—" FontWeight="SemiBold"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,22">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Used space" Style="{StaticResource Muted}"/>
+                            <TextBlock x:Name="UsedText" Grid.Column="1" Text="—" FontWeight="SemiBold"/>
+                        </Grid>
+                        <Button x:Name="ScanButton" Content="Refresh disk information" Click="ScanButton_Click"/>
+                        <Border BorderBrush="#293A4E" BorderThickness="0,1,0,0" Margin="0,25,0,0" Padding="0,20,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Last cleanup" FontWeight="SemiBold" FontSize="15"/>
+                                <TextBlock x:Name="LastCleanText" Text="No cleanup in this session."
+                                           Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,9,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Panel}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,15">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Cache cleanup" FontSize="21" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="FindingsText" Text="Scan to discover user caches" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="TempScanButton" Grid.Column="1" Content="Scan junk files"
+                                Background="#087F9A" Click="TempScanButton_Click" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <TextBlock Grid.Row="1" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+                               Text="Scans known user cache locations, independently of the disk selected on the left. Candidate sizes are estimates; only selected categories are cleaned."/>
+
+                    <DataGrid Grid.Row="2" x:Name="ResultsGrid" AutoGenerateColumns="False"
+                              CanUserAddRows="False" CanUserDeleteRows="False"
+                              CanUserResizeRows="False" HeadersVisibility="Column"
+                              Background="#132035" RowBackground="#132035" AlternatingRowBackground="#182941"
+                              Foreground="#EDF3FA" BorderBrush="#2D3E53" BorderThickness="1"
+                              GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#26384D"
+                              SelectionMode="Single" SelectionUnit="FullRow"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Select" Width="64">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  IsEnabled="{Binding CanClean}"
+                                                  IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Category" Width="*" MinWidth="158" IsReadOnly="True"
+                                                Binding="{Binding Name}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="Total MiB" Width="94" IsReadOnly="True"
+                                                Binding="{Binding TotalMB, StringFormat=F2}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="Candidate MiB" Width="116" IsReadOnly="True"
+                                                Binding="{Binding CandidateMB, StringFormat=F2}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="Status" Width="*" MinWidth="145" IsReadOnly="True"
+                                                Binding="{Binding Status}" ElementStyle="{StaticResource CellText}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Grid Grid.Row="3" Margin="0,14,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="SelectedSummary" Text="0 selected" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button x:Name="SelectAllButton" Content="Select eligible" Click="SelectAllButton_Click" Margin="0,0,8,0"/>
+                            <Button x:Name="ClearButton" Content="Clear" Click="ClearButton_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ReviewButton" Content="Review selected" Click="ReviewButton_Click" Margin="0,0,10,0"/>
+                        <Button x:Name="CleanButton" Content="Clean selected" Background="#D3464C" Click="CleanButton_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,15,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="140"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusText" Text="Ready to scan." Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <ProgressBar x:Name="WorkProgress" Grid.Column="1" Height="6" Visibility="Hidden" IsIndeterminate="False" Foreground="#41D6B0"/>
+        </Grid>
+    </Grid>
+</Window>
